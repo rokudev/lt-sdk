@@ -534,15 +534,15 @@ static void LTCoreImpl_CoreThreadProc(const char * pGenesisLibraryName) {
     LTLoggerImpl_Init();
     LTLoggerImpl_TraceAddStreams(IMPL_LTTRACE_STREAMS_PTR(LTCore));
 
-    /* a2. Initialize the library manager and get the genesis library name */
+    /* a2. Initialize the library manager, threads, events, and get the genesis library name */
     LTLibraryManager_Init();
+    LTThreadImpl_Init();
+    LTEventImpl_Init();
     pGenesisLibraryName = LTLibraryManager_GetGenesisLibraryName();
 
     /* b1. Proceed if a genesis library name was specified */
     if (pGenesisLibraryName && *pGenesisLibraryName) {
-        /* b2. Proceed to initialize threading LTEvent */
-        LTThreadImpl_Init();
-        LTEventImpl_Init();
+        /* b2. init sleep mode event and lt_createobject(LTDeviceKonfig) */
         s_coreImpl.hSleepModeEvent = LTEventImpl_CreateEvent(&s_sleepActionEventArgs, &LTCoreImpl_SleepActionEventDispatchProc, &LTCoreImpl_SleepActionEventDispatchCompleteProc, NULL, NULL);
         s_coreImpl.pDeviceKonfig = lt_createobject(LTDeviceKonfig);
 
@@ -583,8 +583,10 @@ static void LTCoreImpl_CoreThreadProc(const char * pGenesisLibraryName) {
     }
 
     /* c. Lower thread priority and call LTThreadImpl_ThreadMain() to become a full-fledged LT thread with a message loop. */
-    LTThreadImpl_SetPriority(s_coreImpl.hThreadCore, LTCOREIMPL_CORE_FINAL_PRIORITY);
-    LTThreadImpl_ThreadMain(LTHANDLE_TO_VOIDPTR(&s_coreImpl.hThreadCore));
+    if (s_coreImpl.hThreadGenesis) {
+        LTThreadImpl_SetPriority(s_coreImpl.hThreadCore, LTCOREIMPL_CORE_FINAL_PRIORITY);
+        LTThreadImpl_ThreadMain(LTHANDLE_TO_VOIDPTR(&s_coreImpl.hThreadCore));
+    }
 
     /* d. LT Shutdown */
     {
@@ -608,6 +610,7 @@ static void LTCoreImpl_CoreThreadProc(const char * pGenesisLibraryName) {
         s_coreImpl.pDeviceKonfig = NULL;
 
         /* Clean up after the Core thread */
+        LTThreadImpl_DestroyCoreThread(s_coreImpl.hThreadCore);
         LTHandle_DeleteHandleWithoutDestroy(s_coreImpl.hThreadCore);
         s_coreImpl.hThreadCore = 0;
 
