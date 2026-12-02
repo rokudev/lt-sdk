@@ -92,6 +92,7 @@ LTThread                 LTThreadImpl_CreateThread(const char * pName);
 void                     LTThreadImpl_Init(void);
 void                     LTThreadImpl_Fini(void);
 LTThread                 LTThreadImpl_CreateCoreThread(const char *pName, u32 nStackSize, u32 nPriority);
+void                     LTThreadImpl_DestroyCoreThread(LTThread hThreadCore);
 void                     LTThreadImpl_AcceptBSP(const struct LTCoreBSP * pBSP);
 void                     LTThreadImpl_RelinquishBSP(void);
 void                     LTThreadImpl_NotifyShutdown(void);
@@ -169,4 +170,5 @@ LTOThread *              LTOThreadImpl_GetCurrentThread(void);
  *  09-Sep-21   tiberius    simplify thread priority API
  *  20-Oct-21   augustus    redid Timers to be based on procedure and clientdata, not timer id, allow setting on arbitrary threads
  *  26-Mar-25   augustus    added StartSynchronous
+ *  01-Dec-26   augustus    added DestroyCoreThread
  */

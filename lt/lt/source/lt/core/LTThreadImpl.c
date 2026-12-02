@@ -786,6 +786,19 @@ LTThreadImpl_CreateCoreThread(const char *pName, u32 nStackSize, u32 nPriority) 
     return hThreadCore;
 }
 
+void
+LTThreadImpl_DestroyCoreThread(LTThread hThreadCore) {
+    LTThreadImpl *pImpl = LTThreadImpl_ReserveThreadImpl(hThreadCore);
+    if (pImpl) {
+        if (pImpl->pMonitor) {
+            LTKMonitorFinalize(pImpl->pMonitor);
+            core_free(pImpl->pMonitor);
+            pImpl->pMonitor = NULL;
+        }
+        LTThreadImpl_ReleaseThreadImpl(hThreadCore, pImpl);
+    }
+}
+
 #if LTHREADIMPL_DUMP_THREAD_LIST_ACTIVITY
 
     #if 0
@@ -2469,4 +2482,5 @@ define_LTObjectImplPublic(LTOThread, LTOThreadImpl,
  *  30-Apr-24   augustus    added GetTimerExpirationKernelTime
  *  05-May-24   augustus    added GetThreadHandle to LTOThread
  *  26-Mar-25   augustus    added StartSynchronous
+ *  01-Dec-26   augustus    added DestroyCoreThread
 */
