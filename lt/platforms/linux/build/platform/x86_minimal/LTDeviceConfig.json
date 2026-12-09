@@ -7,6 +7,58 @@
  ******************************************************************************/
 {    "config":{
                "device":[ { "lib": "LTDeviceFlash",    "driver": [ { "lib": "LinuxDriverFlash" } ] },
-                          { "lib": "LTDeviceWatchdog", "driver": [ { "lib": "MockLinuxDriverWatchdog" } ] }
+                          { "lib": "LTDeviceWatchdog", "driver": [ { "lib": "MockLinuxDriverWatchdog" } ] },
+                          { "lib": "LTDeviceSPI",      "driver": [ { "lib": "MockLinuxDriverSPI",
+                                                                     "units": { "0": { "name": "lcd" } } } ] }
                         ]
-}             }
+             },
+  "device": [ { "class" : "LTDeviceDisplay",
+                "unit": [ { "name": "DISPLAY0", "driver": "LTDriverDisplayRamFB",
+                            "config": { "width": 64, "height": 32, "format": "RGB565" } },
+                          { "name": "DISPLAY1", "driver": "LTDriverDisplayMipiDsi",
+                            "config": { "width": 16, "height": 8, "format": "RGB565", "mode": "VideoBurst",
+                                        "lanes": 1, "fps": 60,
+                                        "hsync": 2, "hbp": 4, "hfp": 4, "vsync": 2, "vbp": 4, "vfp": 4,
+                                        "brightnessCommand": 81,
+                                        "init":      [ { "cmd": 17, "delayMs": 1 }, { "cmd": 83, "params": "20" }, { "cmd": 41 } ],
+                                        "postVideo": [ { "cmd": 44, "params": "01 02 03" } ],
+                                        "exit":      [ { "cmd": 40 }, { "cmd": 16, "delayMs": 1 } ] } },
+                          { "name": "DISPLAY2", "driver": "LTDriverDisplayQspi",
+                            "config": { "width": 16, "height": 8, "format": "RGB565", "spiBus": "lcd", "frequency": 20000000,
+                                        "colOffset": 2, "rowOffset": 1, "alignX": 2, "alignY": 2, "bounceBytes": 64,
+                                        "brightnessCommand": 81,
+                                        "init": [ { "cmd": 17, "delayMs": 1 }, { "cmd": 83, "params": "20" }, { "cmd": 41 } ],
+                                        "exit": [ { "cmd": 40 }, { "cmd": 16, "delayMs": 1 } ] } } ]
+              },
+              { "class" : "LTDeviceTouch",
+                "unit": [ { "name": "TOUCH_UI", "driver": "MockLinuxDriverTouch",
+                            "config": { "width": 64, "height": 32, "maxPoints": 1,
+                                        "script": [ { "atMs": 300, "points": [ { "id": 0, "x": 10, "y": 8 } ] },
+                                                    { "atMs": 350, "points": [ ] },
+                                                    { "atMs": 700, "points": [ { "id": 0, "x": 48, "y": 8 } ] },
+                                                    { "atMs": 750, "points": [ ] } ] } },
+                          { "name": "TOUCH0", "driver": "MockLinuxDriverTouch",
+                            "config": { "width": 400, "height": 300, "maxPoints": 2, "longPressMs": 500,
+                                        "script": [ { "atMs": 50,   "points": [ { "id": 0, "x": 100, "y": 100 } ] },
+                                                    { "atMs": 100,  "points": [ ] },
+                                                    { "atMs": 250,  "points": [ { "id": 0, "x": 110, "y": 105 } ] },
+                                                    { "atMs": 300,  "points": [ ] },
+                                                    { "atMs": 600,  "points": [ { "id": 0, "x": 50,  "y": 50 } ] },
+                                                    { "atMs": 650,  "points": [ { "id": 0, "x": 150, "y": 50 } ] },
+                                                    { "atMs": 700,  "points": [ { "id": 0, "x": 250, "y": 50 } ] },
+                                                    { "atMs": 720,  "points": [ ] },
+                                                    { "atMs": 1000, "points": [ { "id": 0, "x": 200, "y": 100 } ] },
+                                                    { "atMs": 1700, "points": [ ] },
+                                                    { "atMs": 2000, "points": [ { "id": 0, "x": 100, "y": 200 }, { "id": 1, "x": 120, "y": 200 } ] },
+                                                    { "atMs": 2050, "points": [ { "id": 0, "x": 60,  "y": 200 }, { "id": 1, "x": 160, "y": 200 } ] },
+                                                    { "atMs": 2100, "points": [ ] } ] } },
+                          { "name": "TOUCH1", "driver": "MockLinuxDriverTouch",
+                            "config": { "width": 400, "height": 300, "maxPoints": 1, "swapXY": 1, "mirrorX": 1,
+                                        "script": [ { "atMs": 50,  "points": [ { "id": 0, "x": 10, "y": 20 } ] },
+                                                    { "atMs": 100, "points": [ ] } ] } } ]
+              },
+              { "class" : "LTDeviceMipiDsi",
+                "unit": [ { "name": "DSI0", "driver": "MockLinuxDriverMipiDsi" } ]
+              }
+            ]
+}

@@ -1087,7 +1087,7 @@ Iperf3_Server_ControlSocketDataReady(LTSocket hControlSocket, void * pClientData
                                                                                                                     GET_TPUT_REPORT(totalReceivedBytes, LTTime_GetSeconds(duration))
                                                                                                                     );
             }
-            LTLOG_DEBUG("svr.result.json", "size: %u, %s", lt_strlen(result_json), result_json);
+            LTLOG_DEBUG("svr.result.json", "size: %lu, %s", LT_Pu32(lt_strlen(result_json)), result_json);
             u32 len = lt_strlen(result_json);
             // send server results length
             u32 nlen = LT_HTONL(len);

@@ -82,6 +82,7 @@ enum Esp32_ExternalIrq {
     kEsp32_ExternalIrq_RWBT_NMI         = 9,
     kEsp32_ExternalIrq_RWBLE_NMI        = 10,
     kEsp32_ExternalIrq_GPIO             = 16,
+    kEsp32_ExternalIrq_SPI2             = 21,    // SPI_INTR_2, interrupt matrix register offset 0x54
     kEsp32_ExternalIrq_UART0            = 27,
     kEsp32_ExternalIrq_UART1            = 28,
     kEsp32_ExternalIrq_UART2            = 29,
@@ -106,6 +107,7 @@ enum Esp32_IrqNumbers {
     kEsp32_IrqNumber_SystemTick         = 6,
     kEsp32_IrqNumber_BTBB               = 8,
     kEsp32_IrqNumber_LEDC               = 9,
+    kEsp32_IrqNumber_SPI2               = 12,    // a level triggered CPU line; line 10 is edge triggered, which the kernel does not clear
     kEsp32_IrqNumber_USBSerialJTAG      = 13,
 };
 
@@ -116,6 +118,7 @@ enum Esp32_IrqPriorities {
     kEsp32_IrqPriority_GPIO             = 1,
     kEsp32_IrqPriority_BLE              = 1,
     kEsp32_IrqPriority_LEDC             = 1,
+    kEsp32_IrqPriority_SPI2             = 1,
     kEsp32_IrqPriority_USBSerialJTAG    = 1,
 };
 

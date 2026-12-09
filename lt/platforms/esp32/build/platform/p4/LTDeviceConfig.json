@@ -82,6 +82,18 @@
               },
               { "class" : "LTDeviceMipiDsi",
                 "unit": [ {   "name": "DSI0", "driver": "Esp32p4DriverMipiDsi" } ]
+              },
+              { "class" : "LTDeviceDisplay",
+                "unit": [ { "name": "DISPLAY0", "driver": "LTDriverDisplayRamFB",
+                            "config": { "width": 64, "height": 32, "format": "RGB565" } },
+                          { "name": "DISPLAY1", "driver": "LTDriverDisplayMipiDsi",
+                            "config": { "width": 16, "height": 8, "format": "RGB565", "mode": "VideoBurst",
+                                        "lanes": 1, "fps": 60,
+                                        "hsync": 2, "hbp": 4, "hfp": 4, "vsync": 2, "vbp": 4, "vfp": 4,
+                                        "brightnessCommand": 81,
+                                        "init":      [ { "cmd": 17, "delayMs": 1 }, { "cmd": 83, "params": "20" }, { "cmd": 41 } ],
+                                        "postVideo": [ { "cmd": 44, "params": "01 02 03" } ],
+                                        "exit":      [ { "cmd": 40 }, { "cmd": 16, "delayMs": 1 } ] } } ]
               }
             ]
 }

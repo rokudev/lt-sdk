@@ -13,8 +13,59 @@
 {
   "config":{
     "device":[ { "lib": "LTDeviceFlash",    "driver": [ { "lib": "Esp32s3DriverFlash" } ] },
-               { "lib": "LTDeviceWatchdog", "driver": [ { "lib": "Esp32s3DriverWatchdog" } ] }
+               { "lib": "LTDeviceWatchdog", "driver": [ { "lib": "Esp32s3DriverWatchdog" } ] },
+               //
+               // The AMOLED panel's QSPI bus: SPI2 on the pins the board wires to the panel.
+               { "lib": "LTDeviceSPI",      "driver": [ { "lib": "Esp32s3DriverSPI",
+                                                           "units": { "0": { "name": "lcd", "host": 2, "clk": 11, "cs": 12,
+                                                                             "d0": 4, "d1": 5, "d2": 6, "d3": 7, "dmaChannel": 0 } } } ] },
+               //
+               // The board's I2C bus: touch controller, PMIC, IMU, RTC, audio codecs.
+               { "lib": "LTDeviceI2C",      "driver": [ { "lib": "Esp32s3DriverI2C",
+                                                           "units": { "0": { "name": "sensors", "port": 0, "sda": 15, "scl": 14, "frequency": 400000 } } } ] }
              ]
            },
-    "memory":{ "regions":[ { "name": "psram", "region": 4 } ] }
+    "memory":{ "regions":[ { "name": "psram", "region": 4 } ] },
+
+  //
+  // Waveshare ESP32-S3-Touch-AMOLED-2.06: a CO5300 (SH8601 compatible) 410 x 502 AMOLED on SPI2 in quad mode,
+  // reset on GPIO 8.  The init list is the vendor board support package's plus the pixel format (0x3A, 16 bits) and memory access (0x36) commands its panel driver sends after it, which leaves the emission off
+  // (brightness 0) until the application sets a brightness; the panel's memory starts at column 22.
+  //
+  "device": [ { "class": "LTDeviceGpio",
+                "api": "passthru",
+                "unit": [ { "name": "GPIO0", "driver": "Esp32DriverGpio",
+                            "config": { "pins": [ { "name": "lcd_reset", "pin": 8 } ] } } ]
+              },
+              // The FT3168 touch controller (FT5x06 compatible): I2C address 0x38, reset on GPIO 9, interrupt on GPIO 38.
+              { "class": "LTDeviceTouch",
+                "unit": [ { "name": "TOUCH0", "driver": "LTDriverTouchFt5x06",
+                            "config": { "width": 410, "height": 502, "maxPoints": 2,
+                                        "i2cBus": "sensors", "address": 56,
+                                        "reset": { "gpio": 9, "activeLow": 1, "holdMs": 10, "releaseMs": 200 },
+                                        "int": { "gpio": 38 } } } ]
+              },
+              { "class": "LTDeviceDisplay",
+                "unit": [ { "name": "DISPLAY0", "driver": "LTDriverDisplayQspi",
+                            "config": { "width": 410, "height": 502, "format": "RGB565",
+                                        "spiBus": "lcd", "frequency": 40000000,
+                                        "colOffset": 22, "rowOffset": 0, "alignX": 2, "alignY": 2,
+                                        "bounceBytes": 8192,
+                                        "reset": { "gpio": 8, "activeLow": 1, "holdMs": 20, "releaseMs": 150 },
+                                        "brightnessCommand": 81,
+                                        "init": [ { "cmd": 17, "delayMs": 120 },
+                                                  { "cmd": 196, "params": "80" },
+                                                  { "cmd": 68,  "params": "01 d1" },
+                                                  { "cmd": 53,  "params": "00" },
+                                                  { "cmd": 83,  "params": "20", "delayMs": 10 },
+                                                  { "cmd": 99,  "params": "ff", "delayMs": 10 },
+                                                  { "cmd": 81,  "params": "00", "delayMs": 10 },
+                                                  { "cmd": 42,  "params": "00 16 01 af" },
+                                                  { "cmd": 43,  "params": "00 00 01 f5" },
+                                                  { "cmd": 54,  "params": "00" },
+                                                  { "cmd": 58,  "params": "55" },
+                                                  { "cmd": 41,  "delayMs": 10 } ],
+                                        "exit": [ { "cmd": 40 }, { "cmd": 16, "delayMs": 120 } ] } } ]
+              }
+            ]
 }

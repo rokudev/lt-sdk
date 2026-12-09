@@ -57,6 +57,7 @@ enum Esp32_RegisterBase {
     kEsp32_RegisterBase_SPI1         = 0x60002000,
     kEsp32_RegisterBase_SPI2         = 0x60024000,
     kEsp32_RegisterBase_SPI3         = 0x60025000,
+    kEsp32_RegisterBase_GDMA         = 0x6003f000,
     kEsp32_RegisterBase_LEDC         = 0x60019000,
     kEsp32_RegisterBase_EXTMEM       = 0x600c4000,
     kEsp32_RegisterBase_USB_DEVICE   = 0x60038000,
