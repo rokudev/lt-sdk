@@ -29,6 +29,8 @@ typedef enum LTDeviceSPI_Capabilities_Mask {
     kLTDeviceSPI_Capability_Slave      = 1 << 3, /**< SPI interface is endpoint */
     kLTDeviceSPI_Capability_Hardware   = 1 << 4, /**< SPI implemented with dedicated hardware */
     kLTDeviceSPI_Capability_BitBang    = 1 << 5, /**< SPI implemented with GPIO pins */
+    kLTDeviceSPI_Capability_Transaction = 1 << 6, /**< SPIMasterTransaction is supported */
+    kLTDeviceSPI_Capability_Quad       = 1 << 7, /**< SPIMasterTransaction can use 4 data lines (QSPI) */
 } LTDeviceSPI_Capabilities_Mask;
 
 typedef enum LTDeviceSPI_Mode {
@@ -76,6 +78,23 @@ typedef void (LTSPI_SPIMasterTransferStatusCallback)(LTDeviceUnit unit, LTSPI_Tr
       *  @param[in] status Transfer status.
       *  @param[in] pClientData Pointer passed into SPIMasterTransfer call. */
 
+typedef struct LTDeviceSPI_Transaction {
+    u8        nCmdBits;     /**< bits in the command phase, 0 (none) to 16; sent MSB first on one line */
+    u16       nCmd;         /**< the command */
+    u8        nAddrBits;    /**< bits in the address phase, 0 (none) to 32; sent MSB first on one line */
+    u32       nAddr;        /**< the address */
+    u8        nDataLines;   /**< lines used by the data phase: 1, 2 or 4 (2 and 4 need kLTDeviceSPI_Capability_Quad) */
+    const u8 *pTx;          /**< bytes to send in the data phase, or NULL; must stay valid until the transaction completes */
+    u32       nDataBytes;   /**< number of data bytes, 0 for none */
+    u8       *pRx;          /**< buffer for bytes to receive after the address phase, or NULL; then pTx must be NULL and nDataBytes 0 */
+    u32       nRxBytes;     /**< number of bytes to receive on one line (no more than 64), 0 for none */
+    u8        nDummyBits;   /**< clocks between the address phase and the received data, 0 to 255 */
+    bool      bRxOnData0;   /**< receive on data line 0 (a 3-wire bus) instead of data line 1 */
+} LTDeviceSPI_Transaction;
+    /**< One chip-select cycle: chip select goes active, the command, address and data phases follow, then it goes
+      *  inactive.  A transaction either sends data or receives it,
+      *  not both; reception needs a driver that supports it and must be blocking (no callback). */
+
 TYPEDEF_LTDEVICE_LIBRARY_ROOT_INTERFACE(LTDeviceSPI, 1);
 
 /** SPI Device public interface. */
@@ -116,6 +135,17 @@ struct LTDeviceSPI {
          *   @param[in] pClientData Client data for the callback.
          *   @return    true if transfer parameters are set, false if not. */
 
+    bool (* SPIMasterTransaction)(LTDeviceUnit unit, const LTDeviceSPI_Transaction * pTransaction, LTSPI_SPIMasterTransferStatusCallback * pCallback, void * pClientData);
+        /**< Runs one command / address / data transaction (optional; see kLTDeviceSPI_Capability_Transaction).
+         *   If pCallback is NULL the call blocks until the transaction is finished and returns whether it succeeded.
+         *   Otherwise it returns true once the transaction has started and pCallback reports the outcome later, from
+         *   interrupt or thread context, with kLTSPI_TransferStatus_Completed or _Error; it is not called if this returns false.
+         *   @param[in] unit The Device Unit handle.
+         *   @param[in] pTransaction The transaction; only needs to stay valid for the duration of this call, except pTx.
+         *   @param[in] pCallback Optional completion callback.
+         *   @param[in] pClientData Passed to pCallback.
+         *   @return    true if the transaction was done (no callback) or started (callback), false if not. */
+
 };
 
 #ifndef DOXY_SKIP // [
@@ -154,6 +184,17 @@ typedef_LTLIBRARY_INTERFACE(ILTDriverSPI, 1) {
          *   @param[in] pCallback Transfer status callback pointer.
          *   @param[in] pClientData Client data for the callback.
          *   @return    true if transfer parameters are set, false if not. */
+
+    bool (* SPIMasterTransaction)(LTDeviceUnit unit, const LTDeviceSPI_Transaction * pTransaction, LTSPI_SPIMasterTransferStatusCallback * pCallback, void * pClientData);
+        /**< Runs one command / address / data transaction (optional; see kLTDeviceSPI_Capability_Transaction).
+         *   If pCallback is NULL the call blocks until the transaction is finished and returns whether it succeeded.
+         *   Otherwise it returns true once the transaction has started and pCallback reports the outcome later, from
+         *   interrupt or thread context, with kLTSPI_TransferStatus_Completed or _Error; it is not called if this returns false.
+         *   @param[in] unit The Device Unit handle.
+         *   @param[in] pTransaction The transaction; only needs to stay valid for the duration of this call, except pTx.
+         *   @param[in] pCallback Optional completion callback.
+         *   @param[in] pClientData Passed to pCallback.
+         *   @return    true if the transaction was done (no callback) or started (callback), false if not. */
 
 } LTLIBRARY_INTERFACE;
 #endif // DOXY_SKIP ]

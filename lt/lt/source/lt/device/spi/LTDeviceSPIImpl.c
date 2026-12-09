@@ -82,13 +82,13 @@ static void LTDeviceSPIImpl_LibFini(void) {
  * Device Unit access and conversion:                                                                                 */
 static u32 LTDeviceSPI_GetBusIndexFromName(const char *busName) {
     /* First spi-hw buses will get count , then spi-bitbang */
-    if (s_ILTDriver_hw) {
+    if (s_ILTDriver_hw && s_ILTDriver_hw->GetBusIndexFromName) {
         u32 index = s_ILTDriver_hw->GetBusIndexFromName(busName);
         if (index != LT_U32_MAX) {
             return index;
         }
     }
-    if (s_ILTDriver_bb) {
+    if (s_ILTDriver_bb && s_ILTDriver_bb->GetBusIndexFromName) {
         u32 index = s_ILTDriver_bb->GetBusIndexFromName(busName);
         return (index == LT_U32_MAX) ? LT_U32_MAX : index + s_nNumDeviceUnits_hw; /* bb will have an offset of hw */
     }
@@ -140,13 +140,22 @@ static bool LTDeviceSPIImpl_SPIMasterTransfer(LTDeviceUnit unit, u8 *rx_buffer, 
     return Idrv->SPIMasterTransfer(unit, rx_buffer, tx_buffer, buff_len, pCallback, pClientData);
 }
 
+static bool LTDeviceSPIImpl_SPIMasterTransaction(LTDeviceUnit unit, const LTDeviceSPI_Transaction *pTransaction, LTSPI_SPIMasterTransferStatusCallback *pCallback, void *pClientData) {
+    ILTDriverSPI *Idrv = UnitToDriverInterface(unit);
+    if (!Idrv || !Idrv->SPIMasterTransaction || !pTransaction) {
+        LTLOG_YELLOWALERT("spi.transaction", "no driver for unit, or transaction unsupported");
+        return false;
+    }
+    return Idrv->SPIMasterTransaction(unit, pTransaction, pCallback, pClientData);
+}
 
 define_LTDEVICE_LIBRARY_ROOT_INTERFACE(LTDeviceSPI)
     .GetBusIndexFromName = LTDeviceSPI_GetBusIndexFromName,
     .GetDeviceCapabilities = LTDeviceSPIImpl_GetDeviceCapabilities,
     .GetDeviceConfiguration = LTDeviceSPIImpl_GetDeviceConfiguration,
     .SetDeviceConfiguration = LTDeviceSPIImpl_SetDeviceConfiguration,
-    .SPIMasterTransfer = LTDeviceSPIImpl_SPIMasterTransfer
+    .SPIMasterTransfer = LTDeviceSPIImpl_SPIMasterTransfer,
+    .SPIMasterTransaction = LTDeviceSPIImpl_SPIMasterTransaction
 LTLIBRARY_DEFINITION;
 
 /******************************************************************************

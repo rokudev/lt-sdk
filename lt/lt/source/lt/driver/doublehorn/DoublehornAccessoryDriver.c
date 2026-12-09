@@ -616,7 +616,7 @@ static void DoublehornAccessoryDriver_PollingThread(void *pClientData) {
             S.pMP->GetString(context.pMP, &key, &length);
             if (lt_strncasecmp(kMessagePackKeyLogMessage, (const char *)key, length)) break;
             S.pMP->GetString(context.pMP, &key, &length);
-            LTLOG_DEBUG("endpoint.log.i", "%s: %s", kMessagePackKeyLogLevelValue[logLevel - 1], key);
+            //LTLOG_DEBUG("endpoint.log.i", "%s: %s", kMessagePackKeyLogLevelValue[logLevel - 1], key);
         }
     } while (false);
 
